@@ -1,0 +1,29 @@
+# Build output
+bin/
+obj/
+dist/
+
+# Local .NET and NuGet caches created in this workspace
+.dotnet/
+.nuget/
+.templateengine/
+
+# IDE files
+.vs/
+.vscode/
+*.user
+*.suo
+*.userprefs
+
+# Test and coverage artifacts
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# OS noise
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
