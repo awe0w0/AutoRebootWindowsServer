@@ -1,41 +1,46 @@
 # AutoRebootWindowsServer
 
-Windows Server desktop utility for scheduled server restarts, tray-based background execution, and launching a configured executable list after user logon.
+用于 Windows Server 的桌面守护程序，提供定时自动重启、托盘后台驻留、登录自启动和启动程序数组管理能力。
 
-## Features
+## 软件界面
 
-- Scheduled restart interval stored in a JSON config file and editable in the GUI.
-- Optional auto-start on user logon through `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
-- Tray-first behavior: startup can stay in the background and expose only a notification area icon.
-- Launches a configured executable array after startup with `--startup`.
-- Single-instance protection with a global mutex.
-- Smoke-test console project covering config round-trip, restart scheduling, startup command generation, and single-instance behavior.
+![软件界面截图](Images/Snipaste_2026-05-06_16-41-29.png)
 
-## Repository Layout
+## 功能说明
 
-- `src/AutoRebootWindowsServer`: WinForms application.
-- `src/AutoRebootWindowsServer.Core`: core scheduling, config, startup, and process-guard logic.
-- `tests/AutoRebootWindowsServer.SmokeTests`: self-contained smoke-test runner.
-- `scripts/New-AppIcon.ps1`: regenerates the `.ico` asset if needed.
+- 按配置文件中的频率自动请求服务器重启，支持在界面中直接修改。
+- 支持将程序注册到当前用户登录自启动，启动后默认可驻留托盘后台运行。
+- 支持在程序以 `--startup` 模式启动时，按顺序拉起配置文件中的可执行文件数组。
+- 支持托盘图标双击或右键菜单打开主窗口、打开配置文件、退出程序。
+- 通过全局互斥体限制为单实例运行，重复打开会提示并退出。
+- 提供独立的 smoke test 项目，覆盖配置读写、重启调度、自启动命令生成和单实例行为。
 
-## Environment
+## 目录结构
 
-- Windows 10 / Windows Server with desktop experience.
-- .NET SDK `8.0.403` or compatible with `global.json`.
-- For actual restart execution, the running user must have permission to call `shutdown.exe /r`.
-- For logon auto-start, the application writes to the current user's `Run` registry key.
+- `src/AutoRebootWindowsServer`：WinForms 主程序。
+- `src/AutoRebootWindowsServer.Core`：配置、调度、自启动、单实例等核心逻辑。
+- `tests/AutoRebootWindowsServer.SmokeTests`：控制台自测程序。
+- `scripts/New-AppIcon.ps1`：图标生成脚本。
+- `Images/`：README 使用的界面截图等文档资源。
 
-## Configuration
+## 运行环境
 
-Default config path:
+- Windows 10 / Windows Server（需要桌面环境）。
+- .NET SDK `8.0.403`，或兼容 `global.json` 的 .NET 8 SDK。
+- 运行用户需要具备执行 `shutdown.exe /r` 的系统重启权限。
+- 如果启用登录自启动，程序会写入当前用户的 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`。
+
+## 配置文件
+
+默认配置文件路径：
 
 `%ProgramData%\AutoRebootWindowsServer\config.json`
 
-Optional override:
+也可以通过命令行参数覆盖：
 
 `AutoRebootWindowsServer.exe --config=C:\Path\config.json`
 
-Example:
+配置示例：
 
 ```json
 {
@@ -52,38 +57,48 @@ Example:
 }
 ```
 
-## Usage
+字段说明：
 
-1. Build or publish the application.
-2. Run `AutoRebootWindowsServer.exe`.
-3. Configure restart interval, warning time, and startup executable list in the GUI.
-4. Enable auto-start if you want the app to launch after user logon in tray mode.
-5. After startup, open the main window by double-clicking the tray icon or using the tray context menu.
+- `RebootEnabled`：是否启用自动重启。
+- `RebootFrequencyValue`：重启周期数值。
+- `RebootFrequencyUnit`：重启周期单位，支持 `Minutes`、`Hours`、`Days`。
+- `RebootWarningSeconds`：正式执行系统重启前的等待秒数。
+- `NextRebootUtc`：下一次计划重启时间，使用 UTC 保存。
+- `LastRebootRequestUtc`：上一次发起重启请求的时间，使用 UTC 保存。
+- `StartupExecutables`：程序登录自启动后需要依次拉起的 exe 路径数组。
 
-## Build
+## 使用方法
 
-Restore and build:
+1. 构建或发布程序。
+2. 运行 `AutoRebootWindowsServer.exe`。
+3. 在主界面设置自动重启频率、重启提示时间和启动程序数组。
+4. 需要登录自启动时，勾选界面中的自启动选项。
+5. 程序后台运行后，可通过任务栏通知区域托盘图标双击或右键重新打开窗口。
+
+## 构建方式
+
+还原并构建解决方案：
 
 ```powershell
 dotnet restore AutoRebootWindowsServer.sln
 dotnet build AutoRebootWindowsServer.sln -c Release -m:1
 ```
 
-Run smoke tests:
+运行自测：
 
 ```powershell
 dotnet run --project tests\AutoRebootWindowsServer.SmokeTests\AutoRebootWindowsServer.SmokeTests.csproj -c Release
 ```
 
-Publish a self-contained single-file build:
+发布为 `win-x64` 自包含单文件：
 
 ```powershell
 dotnet publish src\AutoRebootWindowsServer\AutoRebootWindowsServer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist\win-x64
 ```
 
-## Rebuild From Clone
+## 克隆后重新构建
 
-After cloning the repository on a compatible Windows machine with the required .NET SDK:
+在具备上述环境的 Windows 机器上执行：
 
 ```powershell
 dotnet restore AutoRebootWindowsServer.sln
@@ -91,12 +106,12 @@ dotnet build AutoRebootWindowsServer.sln -c Release -m:1
 dotnet run --project tests\AutoRebootWindowsServer.SmokeTests\AutoRebootWindowsServer.SmokeTests.csproj -c Release
 ```
 
-No checked-in build output is required.
+仓库中不包含任何必须提交的构建产物，拉下源码即可重新构建。
 
-## License
+## 许可证
 
-This project is released under the MIT License. See [LICENSE](LICENSE).
+本项目采用 MIT License，详见 [LICENSE](LICENSE)。
 
-## Open Source Notice
+## 开源说明
 
-This repository contains original application code and uses the .NET SDK and Windows platform APIs during build and runtime. Third-party platform components remain under their respective licenses.
+本仓库包含项目源码，以及构建和运行时所需的项目级配置文件。构建过程依赖 .NET SDK 和 Windows 平台 API，相关第三方平台组件仍遵循其各自许可证。
